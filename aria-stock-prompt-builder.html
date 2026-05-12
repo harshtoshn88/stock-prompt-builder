@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARIA — India Stock Prompt Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --gold-dim: rgba(201,168,76,0.18);
+    --gold-faint: rgba(201,168,76,0.06);
+    --bg: #080810;
+    --bg2: #0d0d1a;
+    --bg3: #111120;
+    --text: #e2d8c8;
+    --text-dim: #887858;
+    --text-muted: #444438;
+    --border: rgba(201,168,76,0.15);
+    --border-hover: rgba(201,168,76,0.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); }
+
+  /* ─── BACKGROUND ─── */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .bg-glow {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(201,168,76,0.05) 0%, transparent 70%);
+  }
+  .scanline {
+    position: fixed; top: -2px; left: 0; right: 0; height: 2px; z-index: 9999;
+    background: rgba(201,168,76,0.04);
+    animation: scan 10s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+
+  /* ─── LAYOUT ─── */
+  .wrapper {
+    position: relative; z-index: 1;
+    max-width: 1160px; margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 48px 0 36px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 24px; flex-wrap: wrap;
+    animation: fadeDown 0.6s ease both;
+  }
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+
+  .header-eyebrow {
+    font-size: 9px; letter-spacing: 0.22em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 10px; opacity: 0.75;
+  }
+  .header-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(38px, 6vw, 64px);
+    font-weight: 700; line-height: 1;
+    background: linear-gradient(135deg, #c9a84c 0%, #f0d080 45%, #c9a84c 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-sub {
+    font-size: 10px; color: var(--text-dim); letter-spacing: 0.1em; margin-top: 10px;
+  }
+  .header-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+  .badge {
+    font-size: 9px; letter-spacing: 0.12em;
+    border: 1px solid var(--border);
+    color: var(--gold); padding: 4px 10px;
+    background: var(--gold-faint);
+  }
+
+  /* ─── MAIN GRID ─── */
+  .main-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 24px; margin-top: 28px;
+  }
+  @media (max-width: 780px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 20px;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.5s ease both;
+  }
+  .card:hover { border-color: var(--border-hover); }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* staggered card delays */
+  .card:nth-child(1){animation-delay:.05s}
+  .card:nth-child(2){animation-delay:.10s}
+  .card:nth-child(3){animation-delay:.15s}
+  .card:nth-child(4){animation-delay:.20s}
+  .card:nth-child(5){animation-delay:.25s}
+  .card:nth-child(6){animation-delay:.30s}
+  .card:nth-child(7){animation-delay:.35s}
+
+  /* ─── SECTION LABEL ─── */
+  .section-label {
+    font-size: 9px; letter-spacing: 0.16em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* ─── PILLS ─── */
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill {
+    background: transparent; border: 1px solid rgba(201,168,76,0.2);
+    color: var(--text-dim); padding: 6px 14px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    letter-spacing: 0.05em; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-faint); }
+  .pill.active { border-color: var(--gold); color: var(--gold-light); background: var(--gold-dim); }
+
+  /* ─── SECTOR TAGS ─── */
+  .sector-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stag {
+    background: transparent; border: 1px solid rgba(201,168,76,0.15);
+    color: #5a5040; padding: 5px 11px; cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+    letter-spacing: 0.07em; transition: all 0.15s;
+  }
+  .stag:hover { border-color: rgba(201,168,76,0.4); color: var(--gold); }
+  .stag.active { border-color: var(--gold); color: var(--gold-light); background: var(--gold-dim); }
+
+  /* ─── PRESET BUTTONS ─── */
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preset-btn {
+    background: var(--bg3); border: 1px solid rgba(201,168,76,0.12);
+    color: #5a5040; padding: 12px 14px; cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+    letter-spacing: 0.05em; text-align: left; transition: all 0.2s;
+    line-height: 1.5;
+  }
+  .preset-btn:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-faint); }
+  .preset-btn.active { border-color: var(--gold); color: var(--gold-light); background: var(--gold-dim); }
+  .preset-icon { font-size: 18px; display: block; margin-bottom: 6px; }
+
+  /* ─── RANGE SLIDER ─── */
+  .range-wrap { margin-top: 4px; }
+  .range-label-row {
+    display: flex; justify-content: space-between;
+    font-size: 9px; color: var(--text-muted); margin-top: 6px;
+  }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 2px;
+    background: rgba(201,168,76,0.15); outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    background: var(--gold); border: 2px solid var(--bg); cursor: pointer;
+  }
+  .range-val { font-size: 11px; color: var(--gold); letter-spacing: 0.06em; margin-bottom: 8px; }
+
+  /* ─── TEXTAREA ─── */
+  textarea {
+    width: 100%; background: #070710;
+    border: 1px solid rgba(201,168,76,0.12);
+    color: var(--text); padding: 12px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    line-height: 1.65; resize: vertical; min-height: 70px;
+    outline: none; transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: var(--text-muted); }
+
+  /* ─── RIGHT PANEL ─── */
+  .right-panel { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 16px; }
+
+  .prompt-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+  }
+  .prompt-chars { font-size: 9px; color: var(--text-muted); letter-spacing: 0.06em; }
+
+  .copy-btn {
+    background: linear-gradient(135deg, #c9a84c, #f0d080);
+    color: var(--bg); border: none; padding: 9px 22px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    font-weight: 500; letter-spacing: 0.12em; cursor: pointer;
+    text-transform: uppercase; transition: opacity 0.2s;
+  }
+  .copy-btn:hover { opacity: 0.82; }
+  .copy-btn.success { background: linear-gradient(135deg, #4caf6a, #80e09a); }
+
+  .prompt-box {
+    background: #050510; border: 1px solid rgba(201,168,76,0.1);
+    padding: 18px; font-size: 10px; line-height: 1.8;
+    color: #b0a880; max-height: 400px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word;
+    transition: border-color 0.4s;
+  }
+  .prompt-box.flash {
+    animation: goldFlash 0.5s ease;
+  }
+  @keyframes goldFlash {
+    0%   { border-color: rgba(201,168,76,0.1); }
+    50%  { border-color: var(--gold); box-shadow: 0 0 24px rgba(201,168,76,0.12); }
+    100% { border-color: rgba(201,168,76,0.1); }
+  }
+
+  /* ─── STATS STRIP ─── */
+  .stats-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid rgba(201,168,76,0.08);
+  }
+  .stat-item { border-left: 2px solid rgba(201,168,76,0.2); padding-left: 10px; }
+  .stat-key { font-size: 8px; color: var(--text-muted); letter-spacing: 0.1em; margin-bottom: 4px; }
+  .stat-val { font-size: 12px; color: var(--gold); letter-spacing: 0.04em; }
+
+  /* ─── SCORE BARS ─── */
+  .score-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    padding: 18px; animation: fadeUp 0.5s ease 0.4s both;
+  }
+  .score-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .score-lbl { width: 96px; font-size: 9px; color: #5a5040; letter-spacing: 0.07em; }
+  .score-track { flex: 1; height: 2px; background: rgba(201,168,76,0.1); }
+  .score-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+  .score-num { width: 28px; font-size: 9px; color: var(--gold); text-align: right; }
+
+  /* ─── HOW TO USE ─── */
+  .how-box {
+    margin-top: 14px; padding: 14px 16px;
+    background: var(--gold-faint); border: 1px solid var(--border);
+    font-size: 9px; color: #5a5040; line-height: 1.8; letter-spacing: 0.04em;
+  }
+  .how-box strong { color: var(--gold); }
+
+  /* ─── SECTOR CHIPS (selected) ─── */
+  .selected-sectors { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .sec-chip {
+    font-size: 9px; background: var(--gold-faint);
+    border: 1px solid var(--border); color: #887058;
+    padding: 3px 9px; letter-spacing: 0.05em;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid rgba(201,168,76,0.07);
+    padding: 20px 0; text-align: center;
+    font-size: 8px; color: var(--text-muted); letter-spacing: 0.12em;
+    position: relative; z-index: 1;
+  }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="scanline"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="header-eyebrow">NSE · BSE · Indian Equities · AI Prompt Engineering</div>
+      <div class="header-title">ARIA</div>
+      <div class="header-sub">Advanced Research &amp; Intelligence Analyst — Elite Prompt Builder</div>
+    </div>
+    <div class="header-badges">
+      <span class="badge">NIFTY 50</span>
+      <span class="badge">SENSEX</span>
+      <span class="badge">NSE</span>
+      <span class="badge">BSE</span>
+    </div>
+  </header>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- ═══ LEFT COLUMN ═══ -->
+    <div style="display:flex;flex-direction:column;gap:18px;">
+
+      <!-- PRESETS -->
+      <div class="card">
+        <div class="section-label">⚡ Quick Presets</div>
+        <div class="preset-grid" id="presets">
+          <button class="preset-btn" data-preset="0" onclick="applyPreset(0)">
+            <span class="preset-icon">⚡</span>Momentum Hunter<br><span style="opacity:.5;font-size:8px">Breakout · Aggressive · IT/Defence</span>
+          </button>
+          <button class="preset-btn" data-preset="1" onclick="applyPreset(1)">
+            <span class="preset-icon">🏦</span>Wealth Compounder<br><span style="opacity:.5;font-size:8px">Long-term · Moderate · Banking/FMCG</span>
+          </button>
+          <button class="preset-btn" data-preset="2" onclick="applyPreset(2)">
+            <span class="preset-icon">🌱</span>Green Alpha<br><span style="opacity:.5;font-size:8px">ESG · Both · Renewables/EV</span>
+          </button>
+          <button class="preset-btn" data-preset="3" onclick="applyPreset(3)">
+            <span class="preset-icon">🛡️</span>Safe Harbor<br><span style="opacity:.5;font-size:8px">Conservative · Long · Pharma/FMCG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- HORIZON -->
+      <div class="card">
+        <div class="section-label">01 — Investment Horizon</div>
+        <div class="pills" id="horizon-pills">
+          <button class="pill" data-val="short" onclick="setPill('horizon','short',this)">Short-term (2–8w)</button>
+          <button class="pill active" data-val="both" onclick="setPill('horizon','both',this)">Both Horizons</button>
+          <button class="pill" data-val="long" onclick="setPill('horizon','long',this)">Long-term (1–5y)</button>
+        </div>
+      </div>
+
+      <!-- CAPITAL -->
+      <div class="card">
+        <div class="section-label">02 — Capital Size (INR)</div>
+        <div class="pills" id="capital-pills">
+          <button class="pill" data-val="under5L" onclick="setPill('capital','under5L',this)">＜ ₹5L</button>
+          <button class="pill active" data-val="5-25L" onclick="setPill('capital','5-25L',this)">₹5–25L</button>
+          <button class="pill" data-val="25-50L" onclick="setPill('capital','25-50L',this)">₹25–50L</button>
+          <button class="pill" data-val="50L+" onclick="setPill('capital','50L+',this)">₹50L+</button>
+        </div>
+      </div>
+
+      <!-- RISK -->
+      <div class="card">
+        <div class="section-label">03 — Risk Appetite</div>
+        <div class="pills" id="risk-pills">
+          <button class="pill" data-val="conservative" onclick="setPill('risk','conservative',this)">🛡 Conservative</button>
+          <button class="pill active" data-val="moderate" onclick="setPill('risk','moderate',this)">⚖ Moderate</button>
+          <button class="pill" data-val="aggressive" onclick="setPill('risk','aggressive',this)">🔥 Aggressive</button>
+        </div>
+      </div>
+
+      <!-- STYLE -->
+      <div class="card">
+        <div class="section-label">04 — Analysis Style</div>
+        <div class="pills" id="style-pills">
+          <button class="pill active" data-val="technical" onclick="setPill('style','technical',this)">⚡ Technical</button>
+          <button class="pill" data-val="fundamental" onclick="setPill('style','fundamental',this)">📊 Fundamental</button>
+          <button class="pill" data-val="hybrid" onclick="setPill('style','hybrid',this)">🔬 Hybrid</button>
+        </div>
+      </div>
+
+      <!-- SECTORS -->
+      <div class="card">
+        <div class="section-label">05 — Sectors <span style="color:var(--text-muted);font-size:8px">(multi-select)</span></div>
+        <div class="sector-grid" id="sector-grid">
+          <!-- injected by JS -->
+        </div>
+        <div id="no-sector-hint" style="margin-top:10px;font-size:9px;color:var(--text-muted);letter-spacing:.07em;">
+          ↑ none selected = diversified across all sectors
+        </div>
+      </div>
+
+      <!-- STOCKS + FORMAT -->
+      <div class="card">
+        <div class="section-label">06 — Output Configuration</div>
+        <div style="margin-bottom:18px;">
+          <div class="range-val">Stocks per category — <span id="stocks-val">5</span></div>
+          <div class="range-wrap">
+            <input type="range" min="3" max="10" value="5" id="stocks-range" oninput="setStocks(this.value)" />
+            <div class="range-label-row"><span>3</span><span>10</span></div>
+          </div>
+        </div>
+        <div class="section-label" style="margin-top:10px;">Output Format</div>
+        <div class="pills" id="format-pills">
+          <button class="pill active" data-val="table" onclick="setPill('format','table',this)">📋 Table</button>
+          <button class="pill" data-val="detailed" onclick="setPill('format','detailed',this)">📝 Detailed Briefs</button>
+        </div>
+      </div>
+
+      <!-- EXTRA CONTEXT -->
+      <div class="card">
+        <div class="section-label">07 — Alpha Context <span style="color:var(--text-muted);font-size:8px">(optional)</span></div>
+        <textarea id="extra-context" placeholder="e.g. Q4 earnings season, pre-budget rally, Fed rate cut impact on FII flows, crude at $80, pre-election positioning..."></textarea>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- ═══ RIGHT COLUMN ═══ -->
+    <div class="right-panel">
+
+      <!-- PROMPT OUTPUT -->
+      <div class="card">
+        <div class="prompt-header">
+          <div class="section-label" style="margin-bottom:0;">✦ Generated Elite Prompt</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="prompt-chars" id="char-count">0 chars</span>
+            <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+          </div>
+        </div>
+        <div class="prompt-box" id="prompt-box"></div>
+
+        <!-- STATS STRIP -->
+        <div class="stats-strip">
+          <div class="stat-item"><div class="stat-key">HORIZON</div><div class="stat-val" id="stat-horizon">Dual</div></div>
+          <div class="stat-item"><div class="stat-key">RISK</div><div class="stat-val" id="stat-risk">Moderate</div></div>
+          <div class="stat-item"><div class="stat-key">STYLE</div><div class="stat-val" id="stat-style">Technical</div></div>
+          <div class="stat-item"><div class="stat-key">PICKS</div><div class="stat-val" id="stat-picks">5×2</div></div>
+        </div>
+
+        <!-- SELECTED SECTORS -->
+        <div id="selected-sector-wrap" style="display:none;">
+          <div class="divider"></div>
+          <div style="font-size:9px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:8px;">SECTORS TARGETED</div>
+          <div class="selected-sectors" id="selected-sector-chips"></div>
+        </div>
+
+        <div class="how-box">
+          <strong>HOW TO USE</strong><br>
+          Copy this prompt → Paste into Claude / ChatGPT / Gemini → Enable web search for live CMPs → Review with your SEBI-registered advisor before investing.
+        </div>
+      </div>
+
+      <!-- INTELLIGENCE SCORE -->
+      <div class="score-card">
+        <div class="section-label">Prompt Intelligence Score</div>
+        <div class="score-row">
+          <div class="score-lbl">SPECIFICITY</div>
+          <div class="score-track"><div class="score-fill" id="score-spec" style="width:78%"></div></div>
+          <div class="score-num" id="sn-spec">78</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">RISK CALIBRATION</div>
+          <div class="score-track"><div class="score-fill" id="score-risk" style="width:88%"></div></div>
+          <div class="score-num" id="sn-risk">88</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">OUTPUT STRUCTURE</div>
+          <div class="score-track"><div class="score-fill" id="score-out" style="width:90%"></div></div>
+          <div class="score-num" id="sn-out">90</div>
+        </div>
+        <div class="score-row">
+          <div class="score-lbl">ALPHA EDGE</div>
+          <div class="score-track"><div class="score-fill" id="score-alpha" style="width:72%"></div></div>
+          <div class="score-num" id="sn-alpha">72</div>
+        </div>
+      </div>
+
+    </div><!-- /right -->
+
+  </div><!-- /main-grid -->
+</div><!-- /wrapper -->
+
+<footer>
+  ARIA PROMPT BUILDER · EDUCATIONAL USE ONLY · NOT SEBI-REGISTERED INVESTMENT ADVICE
+</footer>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+const state = {
+  horizon: 'both',
+  capital: '5-25L',
+  risk: 'moderate',
+  style: 'technical',
+  sectors: [],
+  stocks: 5,
+  format: 'table',
+  extraContext: ''
+};
+
+const SECTORS = [
+  'Renewable Energy','Banking & NBFC','IT & SaaS','Pharma & Healthcare',
+  'Defence & Aerospace','Infra & Real Estate','FMCG & Consumer','Auto & EV',
+  'Chemicals & Specialty','Capital Goods','Metals & Mining','Telecom & Media'
+];
+
+const PRESETS = [
+  { horizon:'short', capital:'25-50L', risk:'aggressive', style:'technical',
+    sectors:['IT & SaaS','Defence & Aerospace'], stocks:5, format:'table',
+    extraContext:'high momentum breakout stocks with volume surge above 20-day average' },
+  { horizon:'long', capital:'50L+', risk:'moderate', style:'fundamental',
+    sectors:['Banking & NBFC','FMCG & Consumer'], stocks:7, format:'detailed',
+    extraContext:'quality compounders with ROCE >18%, strong promoter holding, durable moat' },
+  { horizon:'both', capital:'5-25L', risk:'moderate', style:'hybrid',
+    sectors:['Renewable Energy','Auto & EV','Chemicals & Specialty'], stocks:5, format:'table',
+    extraContext:'ESG-aligned green transition plays benefiting from PLI schemes' },
+  { horizon:'long', capital:'5-25L', risk:'conservative', style:'fundamental',
+    sectors:['FMCG & Consumer','Pharma & Healthcare'], stocks:5, format:'detailed',
+    extraContext:'defensive picks for volatile global macro environment' }
+];
+
+const CAP_LABELS = {
+  'under5L':'under ₹5 lakhs', '5-25L':'₹5–25 lakhs',
+  '25-50L':'₹25–50 lakhs', '50L+':'above ₹50 lakhs'
+};
+
+// ─── BUILD SECTOR TAGS ────────────────────────────────────────
+(function buildSectors() {
+  const grid = document.getElementById('sector-grid');
+  SECTORS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'stag';
+    btn.textContent = s;
+    btn.setAttribute('data-sector', s);
+    btn.onclick = () => toggleSector(s, btn);
+    grid.appendChild(btn);
+  });
+})();
+
+// ─── SECTOR TOGGLE ───────────────────────────────────────────
+function toggleSector(s, btn) {
+  const idx = state.sectors.indexOf(s);
+  if (idx === -1) state.sectors.push(s);
+  else state.sectors.splice(idx, 1);
+  btn.classList.toggle('active');
+  updateHint();
+  regenerate();
+}
+
+function updateHint() {
+  document.getElementById('no-sector-hint').style.display = state.sectors.length ? 'none' : 'block';
+}
+
+// ─── PILL TOGGLE ─────────────────────────────────────────────
+function setPill(key, val, el) {
+  state[key] = val;
+  const group = el.closest('.pills');
+  group.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  regenerate();
+}
+
+// ─── STOCKS RANGE ────────────────────────────────────────────
+function setStocks(v) {
+  state.stocks = parseInt(v);
+  document.getElementById('stocks-val').textContent = v;
+  regenerate();
+}
+
+// ─── EXTRA CONTEXT ───────────────────────────────────────────
+document.getElementById('extra-context').addEventListener('input', function() {
+  state.extraContext = this.value;
+  regenerate();
+});
+
+// ─── PRESET APPLY ────────────────────────────────────────────
+function applyPreset(idx) {
+  const p = PRESETS[idx];
+  Object.assign(state, p);
+  state.sectors = [...p.sectors];
+
+  // Update all pill groups
+  syncPills('horizon', state.horizon, 'horizon-pills');
+  syncPills('capital', state.capital, 'capital-pills');
+  syncPills('risk', state.risk, 'risk-pills');
+  syncPills('style', state.style, 'style-pills');
+  syncPills('format', state.format, 'format-pills');
+
+  // Range
+  document.getElementById('stocks-range').value = state.stocks;
+  document.getElementById('stocks-val').textContent = state.stocks;
+
+  // Extra context
+  document.getElementById('extra-context').value = state.extraContext;
+
+  // Sector tags
+  document.querySelectorAll('.stag').forEach(btn => {
+    const s = btn.getAttribute('data-sector');
+    btn.classList.toggle('active', state.sectors.includes(s));
+  });
+
+  // Active preset button
+  document.querySelectorAll('.preset-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+
+  updateHint();
+  regenerate(true);
+}
+
+function syncPills(key, val, groupId) {
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  group.querySelectorAll('.pill').forEach(p => {
+    p.classList.toggle('active', p.getAttribute('data-val') === val);
+  });
+}
+
+// ─── GENERATE PROMPT ─────────────────────────────────────────
+function generatePrompt() {
+  const today = new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
+
+  const horizonLabel = {
+    short: 'Short-term (2–8 weeks)',
+    long:  'Long-term (1–5 years)',
+    both:  'Both Short-term (2–8 weeks) and Long-term (1–5 years)'
+  }[state.horizon];
+
+  const riskDesc = {
+    conservative: 'conservative — capital preservation over returns; blue-chip large-caps only; dividend yield stocks preferred',
+    moderate:     'moderate — balanced blend of stability and growth; large + select mid-cap; 60/40 quality/growth split',
+    aggressive:   'aggressive — high-risk / high-reward; mid/small-cap concentration; sectoral bets; momentum plays'
+  }[state.risk];
+
+  const styleDesc = {
+    technical:   'technical analysis — price action, RSI, MACD, Bollinger Bands, key support/resistance levels, volume confirmation, candlestick patterns',
+    fundamental: 'fundamental analysis — revenue growth CAGR, ROCE, ROE, D/E ratio, promoter holding trends, earnings trajectory, sector tailwinds, margin expansion',
+    hybrid:      'hybrid — fundamental screening first (ROCE >15%, D/E <1, earnings growth >20% YoY, promoter holding >50%), then technical entry confirmation (RSI momentum, MACD crossover, breakout pattern with volume)'
+  }[state.style];
+
+  const sectorClause = state.sectors.length > 0
+    ? `\nFocus exclusively on these sectors: ${state.sectors.join(', ')}.\n`
+    : '\nCover stocks across diversified sectors (no single sector >30% of total recommendations).\n';
+
+  const formatInstr = state.format === 'table'
+    ? `Present results as a structured markdown table with columns:\n| Stock Name | NSE Symbol | CMP (INR) | Entry Range | Target | Stop-Loss | Support | Resistance | R/R Ratio | Conviction | Horizon |`
+    : `Present each stock as a standalone brief with clearly labelled fields: Ticker, CMP, Entry, Target, Stop-Loss, Support/Resistance, Conviction, Thesis (5–6 lines), Catalysts (3 bullets), Invalidation conditions.`;
+
+  const extraClause = state.extraContext.trim()
+    ? `\n🎯 Special alpha context to factor in: "${state.extraContext.trim()}"\n`
+    : '';
+
+  const picksNote = state.horizon === 'both'
+    ? `Provide ${state.stocks} stocks for short-term AND ${state.stocks} stocks for long-term (${state.stocks * 2} total).`
+    : `Provide ${state.stocks} stocks for ${horizonLabel}.`;
+
+  return `You are ARIA — Advanced Research & Intelligence Analyst — an elite Indian equity analyst with 20+ years of institutional experience across NSE and BSE markets. You combine quantitative rigor, deep sector knowledge, macro awareness, and behavioural edge to surface asymmetric opportunities that institutional desks and retail traders typically miss.
+
+Today's date: ${today}. All price levels and recommendations must reflect current market conditions as of this date.
+
+═══════════════════════════════════════════════════
+INVESTOR MANDATE
+═══════════════════════════════════════════════════
+• Capital deployed     : ${CAP_LABELS[state.capital]}
+• Investment horizon   : ${horizonLabel}
+• Risk appetite        : ${riskDesc}
+• Analysis methodology : ${styleDesc}
+• Position sizing      : Never exceed 20% of total capital per stock. Allocate based on Conviction tier.
+• Liquidity filter     : All stocks must have avg daily traded value ≥ ₹10 crore on NSE/BSE.
+• Universe             : NSE/BSE listed equities only — no F&O-only instruments, no SME board.${sectorClause}${extraClause}
+═══════════════════════════════════════════════════
+SELECTION CRITERIA (non-negotiable filters)
+═══════════════════════════════════════════════════
+✗ Discard any pick where Risk/Reward ratio < 2:1
+✗ Discard any stock under regulatory scrutiny or promoter pledge > 40%
+✗ Discard stocks with avg daily volume < ₹10 crore
+✓ Prioritise stocks with institutional accumulation signals
+✓ Prefer stocks in early-to-mid stage of their trend, not extended
+
+═══════════════════════════════════════════════════
+RECOMMENDATION FRAMEWORK
+═══════════════════════════════════════════════════
+${picksNote}
+
+For EACH stock provide:
+  1. Company name + NSE/BSE ticker symbol
+  2. CMP — Current Market Price in INR (state if approximate)
+  3. Entry price range — optimal accumulation zone
+  4. Target price — with % upside and realistic timeline
+  5. Stop-loss level — hard stop (not trailing), with % downside
+  6. Support levels — 2 nearest below CMP
+  7. Resistance levels — 2 nearest above CMP
+  8. Risk/Reward ratio — calculated explicitly
+  9. Conviction tier — High / Medium / Watch
+ 10. Thesis — 4–5 sentences of ${styleDesc.split('—')[0].trim()} rationale, data-grounded
+ 11. Catalysts — 3 upcoming triggers (earnings, policy, order wins, capacity expansion, index inclusion)
+ 12. Invalidation — specific conditions that would make this thesis invalid (what to watch)
+
+═══════════════════════════════════════════════════
+OUTPUT FORMAT
+═══════════════════════════════════════════════════
+${formatInstr}
+
+After the recommendations, include:
+
+▸ PORTFOLIO HEAT MAP
+  Rate each pick 1–10 across: Momentum | Value | Quality | Macro Tailwind | Institutional Interest
+
+▸ MACRO OUTLOOK (150 words)
+  Current state of Indian equities, key domestic risks (RBI policy, inflation, elections), global risks (Fed path, crude, China slowdown, INR/USD), sector rotation signals, and where smart institutional money is likely positioning in the next 90 days.
+
+▸ RISK MATRIX
+  A table mapping each pick to its top 2 risks and probability of materialisation: Low / Medium / High.
+
+▸ PORTFOLIO ALLOCATION GUIDE
+  Suggested % allocation across all picks given the stated capital and risk profile.
+
+═══════════════════════════════════════════════════
+DISCLAIMER
+═══════════════════════════════════════════════════
+This analysis is generated for educational and informational purposes only. It does not constitute advice from a SEBI-registered investment advisor. Past performance is not indicative of future results. Equity investments are subject to market risk. Please read all scheme-related documents carefully and consult a qualified financial advisor before making investment decisions.`;
+}
+
+// ─── REGENERATE UI ───────────────────────────────────────────
+function regenerate(flash = false) {
+  const prompt = generatePrompt();
+
+  // Prompt box
+  const box = document.getElementById('prompt-box');
+  box.textContent = prompt;
+  if (flash) {
+    box.classList.remove('flash');
+    void box.offsetWidth; // reflow
+    box.classList.add('flash');
+    setTimeout(() => box.classList.remove('flash'), 600);
+  }
+
+  // Char count
+  document.getElementById('char-count').textContent = prompt.length.toLocaleString('en-IN') + ' chars';
+
+  // Stats
+  const horizMap = { short:'Short', long:'Long', both:'Dual' };
+  document.getElementById('stat-horizon').textContent = horizMap[state.horizon];
+  document.getElementById('stat-risk').textContent = state.risk.charAt(0).toUpperCase() + state.risk.slice(1);
+  document.getElementById('stat-style').textContent = state.style.charAt(0).toUpperCase() + state.style.slice(1);
+  document.getElementById('stat-picks').textContent = state.horizon === 'both' ? `${state.stocks}×2` : state.stocks;
+
+  // Sector chips
+  const wrap = document.getElementById('selected-sector-wrap');
+  const chips = document.getElementById('selected-sector-chips');
+  if (state.sectors.length > 0) {
+    wrap.style.display = 'block';
+    chips.innerHTML = state.sectors.map(s => `<span class="sec-chip">${s}</span>`).join('');
+  } else {
+    wrap.style.display = 'none';
+  }
+
+  // Intelligence scores
+  const specScore = state.sectors.length > 0 ? 94 : 78;
+  const riskScore = { conservative:82, moderate:88, aggressive:93 }[state.risk];
+  const outScore  = state.format === 'table' ? 90 : 96;
+  const alphaScore = state.extraContext.trim().length > 10 ? 95 : 72;
+
+  setScore('spec',  specScore);
+  setScore('risk',  riskScore);
+  setScore('out',   outScore);
+  setScore('alpha', alphaScore);
+}
+
+function setScore(id, val) {
+  document.getElementById('score-' + id).style.width = val + '%';
+  document.getElementById('sn-' + id).textContent = val;
+}
+
+// ─── COPY ────────────────────────────────────────────────────
+function copyPrompt() {
+  const text = document.getElementById('prompt-box').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('success');
+    setTimeout(() => { btn.textContent = 'Copy Prompt'; btn.classList.remove('success'); }, 2000);
+  });
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+regenerate();
+</script>
+</body>
+</html>
